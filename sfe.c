@@ -2550,6 +2550,16 @@ static int sfe_recv(struct sk_buff *skb)
 		}
 #endif
 #endif
+
+		if (skb_vlan_tag_present(skb)) {
+			/* HW-stripped tag: defer to the VLAN netdev pass */
+			if (__vlan_find_dev_deep_rcu(dev, skb->vlan_proto, skb_vlan_tag_get_id(skb)))
+				return 0;
+		} else if (is_vlan_dev(dev)) {
+			/* VLAN netdev pass: rebuild tag from netdev chain */
+			if (unlikely(!sfe_vlan_dev_check_and_parse_tag(skb, &l2_info)))
+				return 0;
+		}
 	} else {
 		/*
 		 * Update Vlan l2 info by parsing vlan netdev
